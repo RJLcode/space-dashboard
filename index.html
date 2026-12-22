@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- ORBITAL v1.0.1 | 2026-11-19 -->
+<!-- ORBITAL v1.0.2 | 2026-12-21 -->
 <!--
   ORBITAL: Space Mission Dashboard
   Copyright (c) 2026 RJLcode (https://github.com/RJLcode). All rights reserved.
@@ -388,6 +388,7 @@ header {
 @keyframes shim { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
 
 :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.hq:focus-visible, .lrow:focus-visible { outline-offset:-2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 #iss-err[hidden] { display:none; }
 .err { font-family:var(--mono); font-size:11px; color:#ff8080; padding:10px 12px;
@@ -1060,17 +1061,28 @@ function renderNext(){
     ${l.landing?`<div class="drow"><span class="dk">Landing</span><span class="dv">${esc(l.landing)}</span></div>`:''}`;
 
   const idx=pool.indexOf(l);
-  $('hero-queue').innerHTML=pool.slice(idx+1, idx+4).map(q=>{
+  keepFocus($('hero-queue'),()=>{ $('hero-queue').innerHTML=pool.slice(idx+1, idx+4).map(q=>{
     const qw=when(q);
-    return `<div class="hq" data-id="${esc(q.id)}">
+    return `<div class="hq" role="button" tabindex="0" data-id="${esc(q.id)}">
       <div class="hq-t">${esc(qw.fuzzy?qw.full:`${qw.b} ${qw.a} · ${rel(q.t)}`)}</div>
       <div class="hq-n">${esc(q.name)}</div>
       <div class="hq-v">${esc([q.vehicle,q.region].filter(Boolean).join(' · '))}</div></div>`;
-  }).join('');
+  }).join(''); });
   $('hero-queue').querySelectorAll('.hq').forEach(el=>el.addEventListener('click',()=>revealInList(el.dataset.id)));
 
   startCD(l);
 }
+
+// Lists are redrawn on every click and once a minute; put keyboard focus back on the same item afterwards
+function keepFocus(box,draw){
+  const a=document.activeElement, k=box.contains(a) && ['id','r','s'].find(k=>k in a.dataset), v=k && a.dataset[k];
+  draw();
+  if(k) box.querySelector(`[data-${k}="${CSS.escape(v)}"]`)?.focus({preventScroll:true});
+}
+// Launch rows are divs: Enter or Space works like a click
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ') && e.target.matches?.('.hq,.lrow')){ e.preventDefault(); e.target.click(); }
+});
 
 function startCD(l){
   clearInterval(cdTimer);
@@ -1125,10 +1137,10 @@ function renderChips(){
     if(mode==='past') regions.push([filt.region,0]); else filt.region='All';
   }
   const goN=pool.filter(l=>l.status==='Go'||l.status==='TBC').length;
-  $('chips').innerHTML=
+  keepFocus($('chips'),()=>{ $('chips').innerHTML=
     `<button class="chip ${filt.region==='All'?'on':''}" data-r="All">All<span class="n">${pool.length}</span></button>`+
     regions.map(([r,n])=>`<button class="chip ${filt.region===r?'on':''}" data-r="${esc(r)}">${esc(r)}<span class="n">${n}</span></button>`).join('')+
-    (mode==='past'?'':`<span class="chip-sep"></span><button class="chip ${filt.status==='firm'?'on':''}" data-s="firm">Confirmed dates<span class="n">${goN}</span></button>`);
+    (mode==='past'?'':`<span class="chip-sep"></span><button class="chip ${filt.status==='firm'?'on':''}" data-s="firm">Confirmed dates<span class="n">${goN}</span></button>`); });
   $('chips').querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{
     filt.region=b.dataset.r; shown=150; renderChips(); renderList(); }));
   $('chips').querySelector('[data-s]')?.addEventListener('click',()=>{
@@ -1147,7 +1159,7 @@ function rowHTML(l){
   const w=when(l);
   const sub=[l.vehicle&&`<b>${esc(l.vehicle)}</b>`, esc(l.provider), esc(l.location.replace(/, USA$/,''))].filter(Boolean).join(' · ');
   const open=openId===l.id;
-  return `<div class="lrow${open?' open':''}" data-id="${esc(l.id)}">
+  return `<div class="lrow${open?' open':''}" role="button" tabindex="0" aria-expanded="${open}" data-id="${esc(l.id)}">
       <div class="ldate${w.fuzzy?' fuzzy':''}"><div class="ldate-a">${esc(w.a)}</div><div class="ldate-b">${esc(w.b)}</div></div>
       <div class="lbody"><div class="lname">${esc(l.name)}</div><div class="lsub">${sub}</div></div>
       <div class="lright"><span class="ltime${w.fuzzy?' fuzzy':''}">${esc(w.fuzzy?w.time:(FINE.has(l.prec)||!l.prec)&&l.t-Date.now()<86400e3*14?rel(l.t):w.time)}</span>${badge(l)}</div>
@@ -1166,7 +1178,8 @@ function detHTML(l,w){
   </div>`;
 }
 
-function renderList(){
+function renderList(){ keepFocus($('list-body'),drawList); }
+function drawList(){
   const list=filtered();
   if(!list.length){
     $('list-body').innerHTML= mode==='past' && !past.length
@@ -1199,7 +1212,11 @@ function revealInList(id){
   filt.q=''; $('q').value=''; filt.status='all'; shown=Infinity; openId=id;
   renderChips(); renderList();
   if(innerWidth<=768) showTab('card-list');
-  requestAnimationFrame(()=>document.querySelector(`.lrow[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}));
+  requestAnimationFrame(()=>{
+    const row=document.querySelector(`.lrow[data-id="${CSS.escape(id)}"]`);
+    row?.focus({preventScroll:true});
+    row?.scrollIntoView({block:'center',behavior:'smooth'});
+  });
 }
 
 /* ── RENDER: ALL ───────────────────────────────────── */
