@@ -1,6 +1,6 @@
 # ORBITAL — Space Mission Dashboard
 
-**Current version: v1.0.1**
+**Current version: v1.0.2**
 
 A single-file dashboard for upcoming and recent rocket launches and the International Space Station. No build step, no dependencies. Open `index.html` in a browser or add it to your iPhone home screen as a web app.
 
@@ -16,6 +16,7 @@ A single-file dashboard for upcoming and recent rocket launches and the Internat
 - **ISS**: live position on a world map with about one orbit of ground track, plus latitude, longitude, altitude and velocity, updated every 5 seconds.
 - **People in space**: current crews grouped by station, with agency, role and days in orbit.
 - **Responsive**: two-column layout on desktop, stacked on tablet, and bottom tabs on phones.
+- **Keyboard**: launch rows open and close with Tab, then Enter or Space, and focus stays put when the lists refresh.
 - **Home screen**: Add to Home Screen on iPhone gives an ORBITAL icon and opens full screen.
 - **Handles outages**: every request gives up after 8–20 seconds. If the ISS position can't be fetched three times in a row the ISS panel says so (and clears itself when it's back); if the crew list can't be refreshed the last one stays up and it retries in 5 minutes.
 

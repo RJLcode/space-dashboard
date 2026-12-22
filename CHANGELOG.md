@@ -12,6 +12,11 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [v1.0.2] — 2026-12-21
+
+- Launch rows and the three launches under Next Launch can be reached with Tab and opened with Enter or Space, and screen readers announce them as buttons
+- Keyboard focus stays on the same launch or filter when the lists redraw
+
 ## [v1.0.1] — 2026-11-19
 
 - Add to Home Screen: iPhone now gets a real app icon. The old icon was an SVG, which iOS ignores, so it fell back to a screenshot. Added a PNG icon set and a web app manifest
